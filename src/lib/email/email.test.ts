@@ -120,7 +120,7 @@ describe('receipt reader', () => {
   });
   it('keeps hostile sender names plain and short', () => {
     const r = parseReceipt({ fromName: '<img src=x onerror=alert(1)>\u0007' + 'A'.repeat(500), text: 'Total TZS 1,000' })!;
-    expect(r.name).not.toMatch(/[<>\u0007]/);
+    expect(r.name).not.toMatch(/[<>\u0007]/); // oxlint-disable-line no-control-regex
     expect(r.name.length).toBeLessThanOrEqual(60);
   });
   it('rejects absurd amounts', () => {

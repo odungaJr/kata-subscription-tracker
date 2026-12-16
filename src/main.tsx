@@ -17,8 +17,8 @@ async function idbWorks(): Promise<boolean> {
   try {
     return await new Promise<boolean>((done) => {
       const req = indexedDB.open('kata-probe');
-      req.onsuccess = () => { req.result.close(); done(true); };
-      req.onerror = () => done(false);
+      req.addEventListener('success', () => { req.result.close(); done(true); });
+      req.addEventListener('error', () => done(false));
       setTimeout(() => done(false), 10000); // cold starts on low-end phones can take seconds
     });
   } catch { return false; }
@@ -35,6 +35,14 @@ async function boot() {
     Dexie.dependencies.indexedDB = fake.indexedDB;
     Dexie.dependencies.IDBKeyRange = fake.IDBKeyRange;
     (window as { __kataMemoryOnly?: boolean }).__kataMemoryOnly = true;
+  }
+  // Service worker with a tap-to-update prompt, checked hourly while the app stays open.
+  if (import.meta.env.MODE !== 'claude' && 'serviceWorker' in navigator) {
+    const [{ registerSW }, { offerUpdate }] = await Promise.all([import('virtual:pwa-register'), import('./lib/update')]);
+    const updateSW = registerSW({
+      onNeedRefresh: () => offerUpdate(() => updateSW(true)),
+      onRegisteredSW: (_url, r) => { if (r) setInterval(() => { r.update().catch(() => undefined); }, 60 * 60 * 1000); },
+    });
   }
   const { App } = await import('./App');
   // Fonts are bundled with the app so no request leaves the phone for Google Fonts.

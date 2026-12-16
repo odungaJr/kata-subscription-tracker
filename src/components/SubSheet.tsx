@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { Account, Subscription } from '../lib/types';
 import { draftCancelMessage, presetById } from '../lib/presets';
-import { db } from '../lib/db';
+import { patchSub, removeSub } from '../lib/store';
+import { fill } from '../lib/i18n';
 import { fmtTzs } from '../lib/dates';
 import { useLang, useT } from '../lib/useLang';
 
@@ -12,10 +13,11 @@ export function SubSheet({ sub, accounts, onEdit, onClose, onCut }: {
   const t = useT();
   const lang = useLang();
   const [copied, setCopied] = useState(false);
+  const [asking, setAsking] = useState(false);
   const preset = presetById(sub.presetId);
   const route = preset?.route ?? { kind: 'message' as const };
   const msg = draftCancelMessage(sub.name, lang);
-  const status = (s: Subscription['status']) => db.subscriptions.update(sub.id, { status: s, ...(s !== 'cut' && { cutAt: undefined, cancelConfirmed: false }) });
+  const status = (s: Subscription['status']) => patchSub(sub.id, { status: s, ...(s !== 'cut' && { cutAt: undefined, cancelConfirmed: false }) });
 
   return (
     <>
@@ -48,7 +50,7 @@ export function SubSheet({ sub, accounts, onEdit, onClose, onCut }: {
         {sub.status === 'cut' ? (
           <>
             <button onClick={() => status('active')}>{t.undo}</button>
-            {!sub.cancelConfirmed && <button className="solid" onClick={() => db.subscriptions.update(sub.id, { cancelConfirmed: true })}>{t.confirmCancelled}</button>}
+            {!sub.cancelConfirmed && <button className="solid" onClick={() => patchSub(sub.id, { cancelConfirmed: true })}>{t.confirmCancelled}</button>}
           </>
         ) : (
           <>
@@ -59,10 +61,20 @@ export function SubSheet({ sub, accounts, onEdit, onClose, onCut }: {
       </div>
       {sub.cancelConfirmed && <p className="soft small" style={{ margin: 0 }}>{t.confirmed}</p>}
 
-      <div className="row">
-        <button className="quiet" onClick={onEdit}>{t.edit}</button>
-        <button className="quiet" style={{ color: 'var(--cut)' }} onClick={async () => { await db.subscriptions.delete(sub.id); onClose(); }}>{t.remove}</button>
-      </div>
+      {!asking ? (
+        <div className="row">
+          <button className="quiet" onClick={onEdit}>{t.edit}</button>
+          <button className="quiet" style={{ color: 'var(--cut)' }} onClick={() => setAsking(true)}>{t.remove}</button>
+        </div>
+      ) : (
+        <div className="found">
+          <span>{fill(t.removeAsk, { name: sub.name })}</span>
+          <div className="row">
+            <button className="danger" onClick={async () => { await removeSub(sub.id); onClose(); }}>{t.remove}</button>
+            <button onClick={() => setAsking(false)}>{t.cancel}</button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

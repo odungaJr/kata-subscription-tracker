@@ -16,6 +16,7 @@ export interface ReceiptDraft {
   nextRenewal: string;
   evidence: string; // the line the amount came from, shown so the user can judge it
   sender?: string; // the From address, shown so the user can judge where the email came from
+  choices?: { amount: number; currency: Currency; evidence: string }[]; // set when the email's two parts disagree
 }
 
 const NUM = String.raw`(?<![\d,.])(\d{1,3}(?:,\d{3}){1,4}(?:\.\d{1,2})?|\d{1,12}(?:\.\d{1,2})?)(?![\d,]\d)`;
@@ -114,6 +115,7 @@ function cycleFromWords(text: string): Cycle | undefined {
 // ---- merchant ----
 // Control, zero-width and text-direction characters can make a name look like another or read backwards.
 const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\u00ad]/g;
+// oxlint-disable-next-line no-control-regex -- matching control characters is the point
 const clean = (s: string) => s.replace(INVISIBLE, '').replace(/[\u0000-\u001f\u007f-\u009f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
 const NOISE_NAME = /\b(no-?reply|do-?not-?reply|receipts?|billing|payments?|team|support|notifications?|info|account|accounts|mail|service|customer care)\b/gi;
 const titleCase = (w: string) => (w ? w[0].toUpperCase() + w.slice(1) : w);

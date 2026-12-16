@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import swSource from '../public/share-target-sw.js?raw';
 
+// The worker script is plain JS loaded by Workbox; evaluating it with a fake `self` is how it is tested.
+// oxlint-disable-next-line no-new-func
 const load = (self: unknown) => new Function('self', 'URL', 'Response', 'setTimeout', swSource)(self, URL, Response, setTimeout);
 
 // Runs public/share-target-sw.js against Node's own Request, FormData and File.
@@ -31,7 +33,7 @@ describe('share target service worker', () => {
   it('ignores GET requests and other paths', () => {
     const listeners: Record<string, (e: unknown) => void> = {};
     load({ location: { origin: 'https://kata.example' }, addEventListener: (t: string, f: (e: unknown) => void) => { listeners[t] = f; } });
-    const respondWith = vi.fn();
+    const respondWith = vi.fn<(r: unknown) => void>();
     listeners.fetch({ request: new Request('https://kata.example/share-target'), respondWith });
     listeners.fetch({ request: new Request('https://evil.example/share-target', { method: 'POST', body: 'x' }), respondWith });
     expect(respondWith).not.toHaveBeenCalled();

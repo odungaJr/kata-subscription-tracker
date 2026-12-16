@@ -1,4 +1,5 @@
 import type { Preset } from './types';
+import { foldLookalikes } from './lookalike';
 
 // Cancel routes are drafts until a person checks each one and sets lastChecked.
 // Prices are left out on purpose: they change often and the user enters what they pay.
@@ -59,11 +60,13 @@ export const presetById = (id?: string) => PRESETS.find((p) => p.id === id);
 
 // Match a statement merchant to a preset so imports pick up the right cancel route.
 export function matchPreset(text: string): Preset | undefined {
-  const t = text.toLowerCase();
+  const t = foldLookalikes(text).toLowerCase();
   const aliases: Record<string, string[]> = {
     dstv: ['dstv', 'multichoice'], azam: ['azam'], startimes: ['startimes', 'star times'], zuku: ['zuku'],
     ttcl: ['ttcl'], netflix: ['netflix'], spotify: ['spotify'], showmax: ['showmax'], icloud: ['icloud', 'apple.com/bill'],
-    'google-one': ['google one', 'google storage'], chatgpt: ['openai', 'chatgpt'], m365: ['microsoft'], canva: ['canva'],
+    'google-one': ['google one', 'google storage'], chatgpt: ['openai', 'chatgpt'], canva: ['canva'],
+    // Not bare "microsoft": Xbox, Azure and Microsoft Store charges say that too.
+    m365: ['microsoft 365', 'microsoft365', 'microsoft*365', 'office 365', 'office365'],
     youtube: ['youtube premium', 'youtube music'], prime: ['prime video', 'amazon prime'], 'apple-music': ['apple music'],
     'apple-tv': ['apple tv'], claude: ['anthropic', 'claude pro'], adobe: ['adobe'], linkedin: ['linkedin premium'],
     dropbox: ['dropbox'], zoom: ['zoom.us', 'zoom workplace', 'zoom pro'], notion: ['notion'], duolingo: ['duolingo'],

@@ -1,5 +1,6 @@
 import type { Cycle, Transaction } from './types';
 import { addCycle, daysBetween } from './dates';
+import { foldLookalikes } from './lookalike';
 
 export interface Candidate {
   key: string;
@@ -8,6 +9,7 @@ export interface Candidate {
   cycle: Cycle;
   dates: string[];
   nextRenewal: string;
+  example: string; // the newest statement line behind this suggestion, shown so the user can judge it
   confidence: number; // 0..1
 }
 
@@ -21,13 +23,14 @@ const NOISE = [
 ];
 
 export function merchantKey(details: string): string {
-  let t = ` ${details.toLowerCase()} `;
+  let t = ` ${foldLookalikes(details).toLowerCase()} `;
   for (const re of NOISE) t = t.replace(re, ' ');
   return t.replace(/\b(to|from|for|kwa|na)\b/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+// Keys are lower case, so every word is simply capitalised.
 export const displayName = (key: string) =>
-  key.split(' ').slice(0, 4).map((w) => (w.length <= 3 && w === w.toUpperCase() ? w : w[0].toUpperCase() + w.slice(1))).join(' ');
+  key.split(' ').filter(Boolean).slice(0, 4).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -49,7 +52,8 @@ export function findRecurring(txns: Transaction[], minCount = 2): Candidate[] {
     if (t.direction !== 'out' || t.amount <= 0) continue;
     const key = merchantKey(t.details);
     if (key.length < 3) continue;
-    groups.set(key, [...(groups.get(key) ?? []), t]);
+    const list = groups.get(key);
+    if (list) list.push(t); else groups.set(key, [t]); // push, not spread: spreading was quadratic
   }
 
   const out: Candidate[] = [];
@@ -78,6 +82,7 @@ export function findRecurring(txns: Transaction[], minCount = 2): Candidate[] {
       amount: Math.round(typical),
       cycle: fit.cycle,
       dates: days,
+      example: list[list.length - 1].details.slice(0, 160),
       nextRenewal: addCycle(days[days.length - 1], fit.cycle),
       confidence: Math.round((0.4 * steadyAmount + 0.3 * steadyGap + 0.3 * countScore) * 100) / 100,
     });

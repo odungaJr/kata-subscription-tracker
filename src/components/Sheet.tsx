@@ -10,6 +10,8 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
     if (!open && d.open) d.close();
   }, [open]);
   return (
+    // A tap on the backdrop closes the sheet; keyboard users get the same from Escape, which <dialog> handles.
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog
       ref={ref}
       className="sheet"

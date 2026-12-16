@@ -33,6 +33,8 @@ self.addEventListener('fetch', (event) => {
     if (!client || !form || seq !== latest) return;
     const files = form.getAll('receipt').filter((f) => typeof f === 'object' && f);
     const file = files.find((f) => f.size <= MAX_FILE);
+    // Client.postMessage (worker to page) takes no target origin; the client is our own page.
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin
     client.postMessage({ type: 'kata-share', title: str(form.get('title')), text: str(form.get('text')), url: str(form.get('url')), file: file || null, tooBig: !file && files.length > 0 });
   })());
 });

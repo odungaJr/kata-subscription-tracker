@@ -9,9 +9,17 @@ export type ReadResult = { ok: true; draft: ReceiptDraft } | { ok: false; reason
 const TEXT_TYPES = /\.(eml|txt|text|html?|mht)$/i;
 const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 
+// When an email has both a plain and an HTML part, each is read on its own. If they disagree on
+// the amount or currency, both are offered and the user picks; neither is chosen for them.
 function fromEmail(e: Partial<Email> & { text: string }): ReadResult {
   const draft = parseReceipt(e);
-  return draft ? { ok: true, draft } : { ok: false, reason: 'noAmount' };
+  const other = e.alt ? parseReceipt({ ...e, text: e.alt }) : undefined;
+  if (!draft && !other) return { ok: false, reason: 'noAmount' };
+  if (!draft || !other) return { ok: true, draft: (draft ?? other)! };
+  if (draft.amount !== other.amount || draft.currency !== other.currency) {
+    draft.choices = [draft, other].map(({ amount, currency, evidence }) => ({ amount, currency, evidence }));
+  }
+  return { ok: true, draft };
 }
 
 export function readReceiptText(text: string, subject = ''): ReadResult {

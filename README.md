@@ -34,11 +34,12 @@ All screenshots use the app's built-in sample statement and made-up entries, not
 Kata has no server and no account. Everything you type or import is stored in your browser's
 IndexedDB on your own device and is read there. Statement PDFs and receipt emails are opened in
 memory and are never uploaded. There is no analytics, no tracking and no third-party request at
-runtime: fonts and every other asset ship with the app. Export your data to CSV whenever you like,
-and one button erases all of it.
+runtime: fonts and every other asset ship with the app. Turn on the app lock and the list is
+encrypted on the device. Save a backup file or export to CSV whenever you like, and one button
+erases all of it.
 
 The trade-off is that your data lives on one device. Clearing the browser's site data, or losing
-the phone, loses the list unless you exported it.
+the phone, loses the list unless you saved a backup. Kata reminds you when a backup is due.
 
 ## Features
 
@@ -59,7 +60,14 @@ the phone, loses the list unless you exported it.
 - **Keep, review or cut:** mark each item, follow its cancel route (a link, steps, "just stop
   paying" for prepaid packages, or a drafted cancellation message in English or Swahili), and
   confirm when it is done.
+- **App lock:** an optional passcode. With it on, every saved row is encrypted with AES-GCM under a
+  random key that the passcode wraps (PBKDF2-SHA256, 600,000 rounds). Kata locks after a minute in
+  the background or five minutes without use. A forgotten passcode cannot be recovered.
+- **Backup and restore:** a JSON file with everything Kata keeps, optionally sealed with a password
+  (always, when the app lock is on). Restored files are checked row by row before anything is saved.
 - **CSV export and full erase.**
+- **Update prompt:** when a new version is ready, Kata asks before switching, so nothing you are
+  typing is lost to a reload.
 - **Works offline** once installed.
 
 ## Tech stack
@@ -77,19 +85,28 @@ npm ci              # install exact versions from the lockfile
 npm run dev         # local dev server
 npm test            # unit and app tests
 npm run typecheck   # TypeScript check only
+npm run lint        # oxlint, warnings fail the run
+npm run check       # all of the above plus the production build, as CI runs it
 npm run build       # type-check and production build into dist/
 npm run preview     # serve the production build locally
 ```
 
-`npx vite build --mode claude` makes a sandbox preview build in `dist-claude/` with relative paths,
-no service worker and CSV copied to the clipboard. It exists for an embedded preview that blocks
-service workers and downloads; you do not need it to run or host Kata.
+GitHub Actions runs `npm ci`, the typecheck, lint, tests, build and `npm audit` on every push and
+pull request (`.github/workflows/ci.yml`). Dependabot proposes npm and Actions updates weekly.
+
+`npm run build:preview` makes a sandbox preview build in `dist-claude/` with relative paths, no
+service worker, and CSV and backups copied to the clipboard. It exists for an embedded preview that
+blocks service workers and downloads; you do not need it to run or host Kata.
 
 ## Project layout
 
 | Path | What it holds |
 | --- | --- |
-| `src/lib/db.ts` | IndexedDB store: subscriptions, accounts, dismissed import suggestions |
+| `src/lib/db.ts` | IndexedDB tables: subscriptions, accounts, dismissed import suggestions, lock record |
+| `src/lib/store.ts` | The one place the app reads and writes data; encrypts and decrypts when the lock is on |
+| `src/lib/vault.ts` | App lock keys: passcode wrapping, row encryption |
+| `src/lib/backup.ts` | Backup file export, password sealing, and checked restore |
+| `src/lib/lookalike.ts` | Folds look-alike letters from other alphabets before names are matched |
 | `src/lib/pdf.ts` | Opens a PDF in memory with pdf.js, with size, page and density limits |
 | `src/lib/parsers/mpesa-tz.ts` | Turns M-Pesa statement lines into transactions |
 | `src/lib/recurrence.ts` | Finds payments that repeat on a weekly, monthly, quarterly or yearly rhythm |
@@ -112,16 +129,22 @@ current protections include:
 - Size, page, part and nesting limits on PDFs and emails, with timing tests against crafted input.
 - CSV export that neutralises spreadsheet formulas.
 - Input limits on names and amounts.
-- Erase removes the whole database and local settings.
-- A strict Content Security Policy and related headers in `public/_headers`.
-- No runtime dependency with a known advisory (`npm audit --omit=dev`).
+- Erase removes the whole database and local settings, and says so if another open tab is in the way.
+- Optional app lock with encryption at rest (see Features).
+- Statement suggestions show the line they came from and flag names Kata does not recognise; names
+  that mix alphabets are flagged, and look-alike letters cannot dodge the known-services list.
+- Emails whose plain and HTML parts show different amounts make you pick; neither is chosen for you.
+- A strict Content Security Policy (no inline scripts or styles) and related headers in
+  `public/_headers`, checked in headless Chromium: PDF import, app lock, offline start and the
+  update prompt run with no violation and no request to another host.
+- No dependency with a known advisory (`npm audit`), lint and tests in CI, Dependabot updates.
 
 ### Known gaps
 
-- **No app lock and no encryption at rest yet.** Anyone who can open the browser on your device
-  can read your list. This is the next security feature on the list.
-- **Not yet tested in a real browser on real phones.** The tests run in Node with jsdom. The
-  security headers, offline install and update flow need a real-browser check before launch.
+- **Not yet tested on real phones.** The headers, offline start and update flow have been checked in
+  headless Chromium, not yet on Android or iPhone hardware, and not on a live host.
+- **No fingerprint or face unlock.** The app lock uses a passcode only. While Kata is unlocked, the
+  decrypted list is in the page's memory, as it is for any web app.
 - **The M-Pesa parser has only been tested on constructed statements**, not on real Vodacom
   Tanzania exports. Expect fixes once it meets real files.
 - **Sharing from the Gmail Android app is untested on a device.** The share target follows the Web
@@ -130,19 +153,14 @@ current protections include:
 - **Cancel routes are unchecked.** Every route is marked unverified until a person confirms it
   against the provider's current process.
 - **The Swahili text needs a review by a native speaker.**
-- **New versions wait for all Kata tabs to close** before they take over; there is no "update now"
-  button yet.
-- `npm audit` reports moderate advisories in build-time dependencies (`glob`, `minimatch` via the
-  PWA tooling). They do not ship in the app.
 
 To report a security problem, please use GitHub's private vulnerability reporting on this
 repository rather than opening a public issue.
 
 ## Contributing
 
-Issues and pull requests are welcome. Run `npm run typecheck` and `npm test` before you open a
-pull request, and add a test for any parser or reader change. A few rules keep Kata's privacy
-promise intact:
+Issues and pull requests are welcome. Run `npm run check` before you open a pull request, and add
+a test for any parser or reader change. A few rules keep Kata's privacy promise intact:
 
 - Never send statement contents, subscriptions or account details to any server or analytics tool.
 - Store at most a card's last four digits; never a full number, expiry date or security code.

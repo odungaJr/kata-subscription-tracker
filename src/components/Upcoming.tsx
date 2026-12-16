@@ -1,11 +1,11 @@
 import type { Account, Subscription } from '../lib/types';
-import { addCycle, fmtNum, nextOnOrAfter, parseISO, today } from '../lib/dates';
+import { addCycle, fmtNum, nextOnOrAfter, parseISO } from '../lib/dates';
 import { useT } from '../lib/useLang';
 
 // Every renewal in the next 30 days, as ticket stubs in date order.
-export function Upcoming({ subs, accounts, onOpen }: { subs: Subscription[]; accounts: Account[]; onOpen: (id: string) => void }) {
+export function Upcoming({ subs, accounts, day, onOpen }: { subs: Subscription[]; accounts: Account[]; day: string; onOpen: (id: string) => void }) {
   const t = useT();
-  const from = today();
+  const from = day;
   const until = addCycle(from, 'monthly');
   const due = subs
     .filter((s) => s.status !== 'cut')

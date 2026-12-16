@@ -1,17 +1,17 @@
 import type { Account, Subscription } from '../lib/types';
-import { fmtNum, monthlyEquivalent, nextOnOrAfter, parseISO } from '../lib/dates';
+import { fmtNum, monthlyEquivalent, parseISO } from '../lib/dates';
 import { PROVERBS } from '../lib/i18n';
 import { useT } from '../lib/useLang';
 
 const cycleMark = { weekly: '/wk', monthly: '', quarterly: '/3mo', yearly: '/yr' } as const;
 
-export function Receipt({ subs, accounts, selected, onOpen, onCut, onUndo, onAdd, onImport }: {
-  subs: Subscription[]; accounts: Account[]; selected?: string;
+export function Receipt({ subs, accounts, day, nextOf, selected, onOpen, onCut, onUndo, onAdd, onImport }: {
+  subs: Subscription[]; accounts: Account[]; day: string; nextOf: (s: Subscription) => string; selected?: string;
   onOpen: (id: string) => void; onCut: (id: string) => void; onUndo: (id: string) => void;
   onAdd: () => void; onImport: () => void;
 }) {
   const t = useT();
-  const now = new Date();
+  const now = parseISO(day);
   const live = subs.filter((s) => s.status !== 'cut');
   const total = live.reduce((a, s) => a + monthlyEquivalent(s.amountTzs, s.cycle), 0);
   const acct = (id?: string) => accounts.find((a) => a.id === id)?.label ?? t.rails[subs.find((s) => s.accountId === id)?.rail ?? 'card'];
@@ -41,7 +41,7 @@ export function Receipt({ subs, accounts, selected, onOpen, onCut, onUndo, onAdd
                 <button className="name" onClick={() => onOpen(s.id)}>
                   <b>{s.name}</b>
                   <span>
-                    {acct(s.accountId)} · {t.renews} {fd(nextOnOrAfter(s.nextRenewal, s.cycle))}
+                    {acct(s.accountId)} · {t.renews} {fd(nextOf(s))}
                     {s.trialEndsOn && s.status !== 'cut' && <> · <em>{t.trialEnds} {fd(s.trialEndsOn)}</em></>}
                   </span>
                   {s.currency !== 'TZS' && <span>{s.currency} {s.amount.toFixed(2)}</span>}

@@ -4,7 +4,9 @@ import { htmlToText } from './html';
 // Attachments are ignored. Limits keep a crafted message from stalling the phone.
 export const MIME_LIMITS = { bytes: 5 * 1024 * 1024, parts: 100, depth: 5, headerBytes: 64 * 1024, textChars: 200_000 };
 
-export interface Email { subject: string; from: string; fromName: string; fromAddress: string; date?: string; text: string }
+// alt: the other body part, when an email carries both plain text and HTML, so the reader can
+// compare them (a sender can put one amount in the part people see and another in the other).
+export interface Email { subject: string; from: string; fromName: string; fromAddress: string; date?: string; text: string; alt?: string }
 
 type Headers = Map<string, string>;
 
@@ -146,8 +148,10 @@ export function parseEml(raw: string): Email {
   // Receipts often send a thin plain part next to a full HTML one; take the richer of the two.
   const plain = found.plain.join('\n');
   const html = found.html.map(htmlToText).join('\n');
-  const text = (html.length > plain.length * 1.5 ? html : plain || html).slice(0, MIME_LIMITS.textChars);
+  const useHtml = html.length > plain.length * 1.5;
+  const text = (useHtml ? html : plain || html).slice(0, MIME_LIMITS.textChars);
+  const alt = plain.trim() && html.trim() ? (useHtml ? plain : html).slice(0, MIME_LIMITS.textChars) : undefined;
   const from = decodeWords(headerText(head.get('from') ?? ''));
   const { name, address } = splitFrom(from);
-  return { subject: decodeWords(headerText(head.get('subject') ?? '')), from, fromName: name, fromAddress: address, date: head.get('date'), text };
+  return { subject: decodeWords(headerText(head.get('subject') ?? '')), from, fromName: name, fromAddress: address, date: head.get('date'), text, alt };
 }

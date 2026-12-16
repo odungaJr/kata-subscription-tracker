@@ -30,6 +30,28 @@ const en = {
   noAmount: 'Kata could not find an amount with a currency in this text.', emptyPaste: 'Paste the email text first.',
   isStatement: 'This looks like an M-Pesa statement. Use "Choose statement PDF" above instead.', sharedIn: 'Sent to Kata by another app or a website. Check that it is your own receipt.', sentBy: 'Sent by',
   checkDraft: 'Filled in from your receipt. Check each field before you save.', paidOn: 'paid',
+  lockTitle: 'App lock', lockTurnOn: 'Turn on app lock', lockNow: 'Lock now', lockChange: 'Change passcode', lockTurnOff: 'Turn off app lock',
+  lockOffNote: 'Your list is stored on this phone without encryption. Anyone who can open this browser can read it.',
+  lockOnNote: 'App lock is on. Your list is encrypted on this phone, and Kata locks after a minute away or five minutes without use.',
+  passcode: 'Passcode', passcodeNew: 'New passcode', passcodeAgain: 'Type it again', passcodeShort: 'Use at least 6 characters.',
+  passcodeWeak: 'Six or seven digits are quick to guess. Use 8 or more, or mix in letters.', passcodeMismatch: 'The two passcodes do not match.',
+  passcodeForget: 'Kata cannot recover a forgotten passcode, so keep a backup.', encrypting: 'Encrypting…', unlock: 'Unlock', lockedTitle: 'Kata is locked',
+  wrongPasscode: 'That passcode is not right.', tryAgainIn: 'Try again in {n} seconds.', forgot: 'Forgot your passcode?',
+  forgotText: 'Kata cannot recover it. You can erase everything on this phone and start again, then restore a backup if you have one.', eraseStart: 'Erase and start again',
+  saveBackup: 'Save a backup', copyBackup: 'Copy backup', restoreBackup: 'Restore a backup', backupPassword: 'Backup password', backupProtect: 'Protect the backup with a password',
+  backupNeedsPassword: 'With app lock on, a backup needs a password.', backupSaved: 'Backup saved.',
+  backupDue: 'Kata keeps your list only on this phone. Save a backup now and then, and keep it somewhere safe.',
+  backupAsk: 'This backup has {s} subscriptions and {a} accounts. Restore them? Any already here are replaced by the backup copy.',
+  backupSkipped: '{n} damaged rows will be left out.', restore: 'Restore', restored: 'Restored.', backupNotBackup: 'This file is not a Kata backup.',
+  backupTooBig: 'This file is too large to be a Kata backup.', backupWrongPassword: 'That password did not open the backup.',
+  backupNewer: 'This backup comes from a newer version of Kata. Update Kata first.', backupPasswordAsk: 'This backup is protected. Enter its password.',
+  wipeBlocked: 'Kata is open in another tab or window. Close it there and Kata will finish deleting.',
+  removeAsk: 'Remove {name} from your receipt? This cannot be undone.',
+  unrecognised: 'Not in Kata’s list of known services. Check the name before you add it.', sourceLine: 'From your statement',
+  oldBrowser: 'This browser is too old to open PDFs in Kata. Update it, or use a recent Chrome or Safari.',
+  amountsDiffer: 'The plain and formatted parts of this email show different amounts. Pick the one you paid.',
+  mixedScript: 'The name or sender mixes letters from different alphabets, a trick used in fake receipts. Check it carefully.',
+  updateReady: 'A new version of Kata is ready.', updateNow: 'Update now', later: 'Later',
   rails: { card: 'Card', mpesa: 'M-Pesa', mixx: 'Mixx by Yas', airtel: 'Airtel Money', store: 'App stores', bank: 'Bank' },
   months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
 };
@@ -66,6 +88,28 @@ const sw: Dict = {
   noAmount: 'Kata haikupata kiasi chenye sarafu kwenye maandishi haya.', emptyPaste: 'Bandika maandishi ya barua pepe kwanza.',
   isStatement: 'Hii inaonekana kuwa taarifa ya M-Pesa. Tumia "Chagua PDF ya taarifa" hapo juu.', sharedIn: 'Imetumwa kwa Kata na programu nyingine au tovuti. Hakikisha ni risiti yako.', sentBy: 'Imetumwa na',
   checkDraft: 'Imejazwa kutoka risiti yako. Kagua kila sehemu kabla ya kuhifadhi.', paidOn: 'imelipwa',
+  lockTitle: 'Kufuli ya programu', lockTurnOn: 'Washa kufuli', lockNow: 'Funga sasa', lockChange: 'Badilisha nenosiri', lockTurnOff: 'Zima kufuli',
+  lockOffNote: 'Orodha yako imehifadhiwa kwenye simu hii bila usimbaji fiche. Yeyote anayeweza kufungua kivinjari hiki anaweza kuisoma.',
+  lockOnNote: 'Kufuli imewashwa. Orodha yako imesimbwa kwa njia fiche kwenye simu hii, na Kata hujifunga baada ya dakika moja ukiwa nje au dakika tano bila kutumika.',
+  passcode: 'Nenosiri la Kata', passcodeNew: 'Nenosiri jipya', passcodeAgain: 'Liandike tena', passcodeShort: 'Tumia angalau herufi 6.',
+  passcodeWeak: 'Tarakimu sita au saba ni rahisi kukisia. Tumia 8 au zaidi, au changanya na herufi.', passcodeMismatch: 'Manenosiri mawili hayalingani.',
+  passcodeForget: 'Kata haiwezi kurejesha nenosiri lililosahaulika, kwa hiyo weka nakala rudufu.', encrypting: 'Inasimba…', unlock: 'Fungua', lockedTitle: 'Kata imefungwa',
+  wrongPasscode: 'Nenosiri hilo si sahihi.', tryAgainIn: 'Jaribu tena baada ya sekunde {n}.', forgot: 'Umesahau nenosiri?',
+  forgotText: 'Kata haiwezi kulirejesha. Unaweza kufuta kila kitu kwenye simu hii na kuanza upya, kisha urejeshe nakala rudufu kama unayo.', eraseStart: 'Futa na uanze upya',
+  saveBackup: 'Hifadhi nakala rudufu', copyBackup: 'Nakili nakala rudufu', restoreBackup: 'Rejesha nakala rudufu', backupPassword: 'Nenosiri la nakala', backupProtect: 'Linda nakala kwa nenosiri',
+  backupNeedsPassword: 'Kufuli ikiwa imewashwa, nakala rudufu inahitaji nenosiri.', backupSaved: 'Nakala imehifadhiwa.',
+  backupDue: 'Kata inahifadhi orodha yako kwenye simu hii tu. Hifadhi nakala rudufu mara kwa mara, na uiweke mahali salama.',
+  backupAsk: 'Nakala hii ina usajili {s} na akaunti {a}. Uzirejeshe? Zilizopo tayari zitabadilishwa na za kwenye nakala.',
+  backupSkipped: 'Safu {n} zilizoharibika zitaachwa.', restore: 'Rejesha', restored: 'Imerejeshwa.', backupNotBackup: 'Faili hili si nakala rudufu ya Kata.',
+  backupTooBig: 'Faili hili ni kubwa mno kuwa nakala rudufu ya Kata.', backupWrongPassword: 'Nenosiri hilo halikufungua nakala.',
+  backupNewer: 'Nakala hii inatoka toleo jipya zaidi la Kata. Sasisha Kata kwanza.', backupPasswordAsk: 'Nakala hii imelindwa. Andika nenosiri lake.',
+  wipeBlocked: 'Kata iko wazi kwenye kichupo au dirisha jingine. Ifunge huko na Kata itamaliza kufuta.',
+  removeAsk: 'Ondoa {name} kwenye risiti yako? Haiwezi kurudishwa.',
+  unrecognised: 'Haipo kwenye orodha ya huduma zinazojulikana na Kata. Kagua jina kabla ya kuongeza.', sourceLine: 'Kutoka taarifa yako',
+  oldBrowser: 'Kivinjari hiki ni cha zamani mno kufungua PDF ndani ya Kata. Kisasishe, au tumia Chrome au Safari ya karibuni.',
+  amountsDiffer: 'Sehemu ya maandishi na sehemu iliyopambwa ya barua pepe hii zinaonyesha viasi tofauti. Chagua ulicholipa.',
+  mixedScript: 'Jina au mtumaji anachanganya herufi za alfabeti tofauti, mbinu inayotumika kwenye risiti za uongo. Kagua kwa makini.',
+  updateReady: 'Toleo jipya la Kata liko tayari.', updateNow: 'Sasisha sasa', later: 'Baadaye',
   rails: { card: 'Kadi', mpesa: 'M-Pesa', mixx: 'Mixx by Yas', airtel: 'Airtel Money', store: 'Maduka ya programu', bank: 'Benki' },
   months: ['Januari', 'Februari', 'Machi', 'Aprili', 'Mei', 'Juni', 'Julai', 'Agosti', 'Septemba', 'Oktoba', 'Novemba', 'Desemba'],
 };
@@ -73,5 +117,8 @@ const sw: Dict = {
 export type Lang = 'en' | 'sw';
 export const DICTS: Record<Lang, Dict> = { en, sw };
 export type Strings = Dict;
+
+// Fills {name} style slots in a string.
+export const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? String(v[k]) : m));
 
 export const PROVERBS = ['Haba na haba hujaza kibaba.', 'Usipoziba ufa utajenga ukuta.', 'Bandu bandu huisha gogo.'];

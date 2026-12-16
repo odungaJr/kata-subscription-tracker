@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import type { Account, Currency, Cycle, Preset, Rail, Subscription } from '../lib/types';
 import { PRESETS, presetById } from '../lib/presets';
 import type { ReceiptDraft } from '../lib/email/receipt';
-import { db, uid } from '../lib/db';
+import { uid } from '../lib/db';
+import { addAccount, patchSub, saveSub } from '../lib/store';
 import { addCycle, today } from '../lib/dates';
 import { useT } from '../lib/useLang';
 
@@ -45,16 +46,16 @@ export function EditSheet({ sub, draft, accounts, onDone }: { sub?: Subscription
       accountId = uid();
       rail = f.accRail;
       const last4 = f.last4.replace(/\D/g, '').slice(-4) || undefined; // never more than 4 digits
-      await db.accounts.add({ id: accountId, label: f.accLabel.trim() + (last4 ? ` ••${last4}` : ''), rail, last4 });
+      await addAccount({ id: accountId, label: f.accLabel.trim() + (last4 ? ` ••${last4}` : ''), rail, last4 });
     }
     const data = {
       name: f.name.trim(), amount, currency: f.currency, amountTzs, cycle: f.cycle, nextRenewal: f.next,
       accountId, rail, trialEndsOn: f.trial || undefined,
       presetId: sub?.presetId ?? (picked && picked !== 'other' ? picked.id : undefined),
     };
-    if (sub) { await db.subscriptions.update(sub.id, data); onDone(sub.id); return; }
+    if (sub) { await patchSub(sub.id, data); onDone(sub.id); return; }
     const id = uid();
-    await db.subscriptions.add({ id, ...data, status: 'active', source: draft ? 'email' : 'manual', createdAt: new Date().toISOString() });
+    await saveSub({ id, ...data, status: 'active', source: draft ? 'email' : 'manual', createdAt: new Date().toISOString() });
     onDone(id);
   }
 
@@ -62,6 +63,8 @@ export function EditSheet({ sub, draft, accounts, onDone }: { sub?: Subscription
     return (
       <>
         <div className="sheet-head"><h2>{t.addTitle}</h2><button className="quiet" onClick={() => onDone()}>{t.close}</button></div>
+        {/* The sheet is a modal dialog, so focus moving to its search field is expected. */}
+        {/* oxlint-disable-next-line jsx-a11y/no-autofocus */}
         <input id="preset-search" type="search" placeholder={t.search} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
         <div className="presets">
           {shown.map((p) => <button key={p.id} onClick={() => choose(p)}>{p.name}</button>)}

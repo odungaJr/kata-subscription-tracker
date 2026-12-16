@@ -5,6 +5,7 @@ import type { ReadResult } from '../lib/email/read';
 import type { SharedItem } from '../lib/share';
 import { parseISO } from '../lib/dates';
 import { useT } from '../lib/useLang';
+import { foldLookalikes, mixedScript } from '../lib/lookalike';
 
 const fmtAmount = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
 
@@ -30,21 +31,33 @@ export function ReceiptImport({ subs, incoming, onDraft }: { subs: Subscription[
   }
   async function readFile(f: File) {
     setBusy(true);
-    try { const { readReceiptFile } = await import('../lib/email/read'); show(await readReceiptFile(f)); }
+    try {
+      if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+        const { pdfSupported } = await import('../lib/pdf');
+        if (!pdfSupported()) { setDraft(undefined); setNote(t.oldBrowser); return; }
+      }
+      const { readReceiptFile } = await import('../lib/email/read');
+      show(await readReceiptFile(f));
+    }
     catch { show({ ok: false, reason: 'unreadable' }); }
     finally { setBusy(false); }
   }
 
+  // A share from another app arrives from outside React, so it is read in an effect keyed on it alone.
+  /* oxlint-disable react/set-state-in-effect, react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps */
   useEffect(() => {
     if (!incoming) return;
     cardRef.current?.scrollIntoView?.({ block: 'start' });
     if (incoming.tooBig) show({ ok: false, reason: 'tooBig' });
     else if (incoming.file) readFile(incoming.file);
     else { setText(incoming.text); readText(incoming.text, incoming.title); }
-  }, [incoming]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [incoming]);
+  /* oxlint-enable react/set-state-in-effect, react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps */
 
   const name = draft?.name || t.receiptFallback;
-  const known = draft && subs.some((s) => s.status !== 'cut' && (s.name.toLowerCase() === name.toLowerCase() || (draft.presetId && s.presetId === draft.presetId)));
+  const same = (a: string, b: string) => foldLookalikes(a).toLowerCase() === foldLookalikes(b).toLowerCase();
+  const known = draft && subs.some((s) => s.status !== 'cut' && (same(s.name, name) || (draft.presetId && s.presetId === draft.presetId)));
+  const mixed = draft && (mixedScript(draft.name) || mixedScript(draft.sender ?? ''));
   const fd = (iso: string) => { const d = parseISO(iso); return `${d.getDate()} ${t.months[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`; };
 
   return (
@@ -69,13 +82,24 @@ export function ReceiptImport({ subs, incoming, onDraft }: { subs: Subscription[
           <b>{name}</b>
           {draft.sender && <span className="soft small">{t.sentBy} {draft.sender}</span>}
           <span className="soft small">
-            {draft.currency} {fmtAmount(draft.amount)} · {t[draft.cycle]}{draft.cycleGuessed ? ` (${t.cycleGuess})` : ''}
+            {!draft.choices && `${draft.currency} ${fmtAmount(draft.amount)} · `}{t[draft.cycle]}{draft.cycleGuessed ? ` (${t.cycleGuess})` : ''}
             {draft.date ? ` · ${t.paidOn} ${fd(draft.date)}` : ''} · {t.next.toLowerCase()} {fd(draft.nextRenewal)}
           </span>
-          {draft.evidence && <span className="soft small" style={{ fontFamily: 'var(--font-mono)' }}>{t.fromLine}: “{draft.evidence}”</span>}
+          {draft.choices ? (
+            <div role="group" aria-label={t.amountsDiffer} style={{ display: 'grid', gap: 6 }}>
+              <span className="small" style={{ color: 'var(--cut)' }}>{t.amountsDiffer}</span>
+              {draft.choices.map((c) => (
+                <button key={c.currency + c.amount + c.evidence} style={{ textAlign: 'start' }}
+                  onClick={() => setDraft({ ...draft, amount: c.amount, currency: c.currency, evidence: c.evidence, choices: undefined })}>
+                  {c.currency} {fmtAmount(c.amount)} <span className="soft small">“{c.evidence}”</span>
+                </button>
+              ))}
+            </div>
+          ) : draft.evidence && <span className="soft small" style={{ fontFamily: 'var(--font-mono)' }}>{t.fromLine}: “{draft.evidence}”</span>}
           {known && <span className="small" style={{ color: 'var(--cut)' }}>{t.alreadyOn}</span>}
+          {mixed && <span className="small" style={{ color: 'var(--cut)' }}>{t.mixedScript}</span>}
           <div className="row">
-            <button className="solid" onClick={() => onDraft({ ...draft, name: draft.name || t.receiptFallback })}>{t.checkAdd}</button>
+            <button className="solid" disabled={!!draft.choices} onClick={() => onDraft({ ...draft, name: draft.name || t.receiptFallback })}>{t.checkAdd}</button>
             <button onClick={() => { setDraft(undefined); setText(''); }}>{t.notSub}</button>
           </div>
         </div>

@@ -11,6 +11,12 @@ export default defineConfig(({ mode }) => ({
   build: mode === 'claude' ? { outDir: 'dist-claude' } : {},
   plugins: [
     react(),
+    // The preview build has no service worker, so the register module becomes a no-op there.
+    mode === 'claude' && {
+      name: 'kata-no-sw',
+      resolveId: (id: string) => (id === 'virtual:pwa-register' ? '\0kata-no-sw' : undefined),
+      load: (id: string) => (id === '\0kata-no-sw' ? 'export const registerSW = () => async () => {};' : undefined),
+    },
     mode !== 'claude' && VitePWA({
       registerType: 'prompt', // a new build waits for the user's tap instead of replacing code silently
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],

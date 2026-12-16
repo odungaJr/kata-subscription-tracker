@@ -58,3 +58,23 @@ describe('sample statement end to end', () => {
     expect(names.some((n) => n.includes('salary'))).toBe(false);
   });
 });
+
+import { displayName } from './recurrence';
+
+describe('findRecurring at scale (code review, Low)', () => {
+  it('groups 20,000 transactions in linear time', () => {
+    const many: Transaction[] = [];
+    for (let i = 0; i < 20_000; i++) many.push(tx(`2026-${String((i % 12) + 1).padStart(2, '0')}-05`, 'Pay Bill to 400700 DSTV', 51000));
+    const t0 = performance.now();
+    findRecurring(many);
+    expect(performance.now() - t0).toBeLessThan(400); // was 1.6 s with the array copy
+  });
+  it('keeps the newest statement line as an example', () => {
+    const c = findRecurring([tx('2026-10-21', 'Pay Bill to 400700 DSTV Acc 1', 51000), tx('2026-11-21', 'Pay Bill to 400700 DSTV Acc 2', 51000)]);
+    expect(c[0].example).toBe('Pay Bill to 400700 DSTV Acc 2');
+  });
+  it('capitalises each word of a key', () => {
+    expect(displayName('azam media ltd')).toBe('Azam Media Ltd');
+    expect(displayName('  tv  ')).toBe('Tv');
+  });
+});

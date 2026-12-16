@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
-import type { Subscription } from '../lib/types';
+import type { Preset, Subscription } from '../lib/types';
 import { findRecurring, type Candidate } from '../lib/recurrence';
 import { looksLikeMpesa, parseMpesaLines } from '../lib/parsers/mpesa-tz';
 import { SAMPLE_STATEMENT } from '../lib/sample';
 import { matchPreset } from '../lib/presets';
-import { db, ensureAccount, uid } from '../lib/db';
+import { uid } from '../lib/db';
+import { dismiss, ensureAccount, readAll, saveSub } from '../lib/store';
+import { mixedScript } from '../lib/lookalike';
 import { fmtTzs, parseISO } from '../lib/dates';
 import { useT } from '../lib/useLang';
 import { ReceiptImport } from './ReceiptImport';
@@ -12,6 +14,9 @@ import type { ReceiptDraft } from '../lib/email/receipt';
 import type { SharedItem } from '../lib/share';
 
 // Statement import: open on the device, find repeating payments, let the user confirm each one.
+// Most names come from the merchant key; a key that lost its digits ("microsoft 365") falls back to the raw line.
+const presetFor = (c: Candidate): Preset | undefined => matchPreset(c.key) ?? matchPreset(c.example);
+
 export function ImportView({ subs, incoming, onDraft }: { subs: Subscription[]; incoming?: SharedItem; onDraft: (d: ReceiptDraft) => void }) {
   const t = useT();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -27,7 +32,7 @@ export function ImportView({ subs, incoming, onDraft }: { subs: Subscription[]; 
     if (!sample && !looksLikeMpesa(lines.join(' '))) say(t.notMpesa);
     const txns = parseMpesaLines(lines);
     say(`${txns.length} transactions`);
-    const dismissed = new Set((await db.dismissed.toArray()).map((d) => d.key));
+    const dismissed = new Set((await readAll()).dismissed.map((d) => d.key));
     const known = new Set(subs.map((s) => s.merchantKey).filter(Boolean));
     const c = findRecurring(txns).filter((x) => !dismissed.has(x.key) && !known.has(x.key));
     say(c.length ? `${c.length} repeating` : t.noneFound);
@@ -37,7 +42,8 @@ export function ImportView({ subs, incoming, onDraft }: { subs: Subscription[]; 
   async function open(f: File, password?: string) {
     setBusy(true); setLog([]); setFound(undefined);
     try {
-      const { pdfToLines, NeedsPassword, TooBig } = await import('../lib/pdf'); // pdf.js loads only when needed
+      const { pdfToLines, pdfSupported, NeedsPassword, TooBig } = await import('../lib/pdf'); // pdf.js loads only when needed
+      if (!pdfSupported()) { setLog([t.oldBrowser]); setFile(undefined); return; }
       try {
         const buf = await f.arrayBuffer();
         const lines = await pdfToLines(buf, password);
@@ -52,9 +58,9 @@ export function ImportView({ subs, incoming, onDraft }: { subs: Subscription[]; 
   }
 
   async function accept(c: Candidate) {
-    const preset = matchPreset(c.key);
+    const preset = presetFor(c);
     const accountId = await ensureAccount('M-Pesa line', 'mpesa');
-    await db.subscriptions.add({
+    await saveSub({
       id: uid(), name: preset?.name ?? c.name, presetId: preset?.id, amount: c.amount, currency: 'TZS', amountTzs: c.amount,
       cycle: c.cycle, nextRenewal: c.nextRenewal, accountId, rail: 'mpesa', status: 'active', source: 'mpesa',
       merchantKey: c.key, createdAt: new Date().toISOString(),
@@ -62,7 +68,7 @@ export function ImportView({ subs, incoming, onDraft }: { subs: Subscription[]; 
     setFound((l) => l?.filter((x) => x.key !== c.key));
   }
   async function reject(c: Candidate) {
-    await db.dismissed.put({ key: c.key, at: new Date().toISOString() });
+    await dismiss(c.key);
     setFound((l) => l?.filter((x) => x.key !== c.key));
   }
   const fd = (iso: string) => { const d = parseISO(iso); return `${d.getDate()} ${t.months[d.getMonth()].slice(0, 3)}`; };
@@ -88,8 +94,11 @@ export function ImportView({ subs, incoming, onDraft }: { subs: Subscription[]; 
       {log.length > 0 && <div className="log" aria-live="polite">{log.map((l, i) => <div key={i}>&gt; {l}</div>)}</div>}
       {found?.map((c) => (
         <div className="found" key={c.key}>
-          <b>{matchPreset(c.key)?.name ?? c.name}</b>
+          <b>{presetFor(c)?.name ?? c.name}</b>
           <span className="soft small">{fmtTzs(c.amount)} · {t[c.cycle]} · {t.seen} {c.dates.slice(-3).map(fd).join(', ')}</span>
+          <span className="soft small" style={{ fontFamily: 'var(--font-mono)', overflowWrap: 'anywhere' }}>{t.sourceLine}: “{c.example}”</span>
+          {!presetFor(c) && <span className="small">{t.unrecognised}</span>}
+          {mixedScript(c.example) && <span className="small" style={{ color: 'var(--cut)' }}>{t.mixedScript}</span>}
           <div className="row">
             <button className="solid" onClick={() => accept(c)}>{t.addToReceipt}</button>
             <button onClick={() => reject(c)}>{t.notSub}</button>

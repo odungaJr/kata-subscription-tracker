@@ -30,3 +30,38 @@ describe('parseMpesaLines', () => {
     expect(t.every((x) => x.amount > 0)).toBe(true);
   });
 });
+
+describe('same-day rows (code review, Medium)', () => {
+  // Three rows on one day, newest first as the statement prints them. Sorting by date alone kept
+  // this order, so the balance walk read the money in as money out and the Netflix payment as money in.
+  const sameDay = [
+    'RC03CCCCCC\t2026-12-05 18:30:00\tNETFLIX.COM SUBSCRIPTION\tCompleted\t32,000.00\t118,000.00',
+    'RC02BBBBBB\t2026-12-05 12:00:00\tFunds received from JOHN 0700000003\tCompleted\t50,000.00\t150,000.00',
+    'RC01AAAAAA\t2026-12-05 08:15:00\tAirtime Purchase\tCompleted\t5,000.00\t100,000.00',
+    'RB99ZZZZZZ\t2026-12-04 20:00:00\tReceived from MARY 0700000004\tCompleted\t105,000.00\t105,000.00',
+  ];
+  const dirs = (t: { details: string; direction: string }[]) => Object.fromEntries(t.map((x) => [x.details.split(' ').slice(-2).join(' '), x.direction]));
+
+  it('reads direction from the balance in time order, newest-first statement', () => {
+    const d = dirs(parseMpesaLines(sameDay));
+    expect(d['NETFLIX.COM SUBSCRIPTION']).toBe('out');
+    expect(d['JOHN 0700000003']).toBe('in');
+    expect(d['Airtime Purchase']).toBe('out');
+  });
+
+  it('gives the same answer for an oldest-first statement', () => {
+    expect(dirs(parseMpesaLines([...sameDay].toReversed()))).toEqual(dirs(parseMpesaLines(sameDay)));
+  });
+
+  it('uses a time printed in its own cell', () => {
+    const split = sameDay.map((l) => l.replace(/ (\d{2}:\d{2}:\d{2})/, '\t$1'));
+    expect(dirs(parseMpesaLines(split))).toEqual(dirs(parseMpesaLines(sameDay)));
+  });
+
+  it('keeps statement order for rows with no time', () => {
+    const noTime = sameDay.map((l) => l.replace(/ \d{2}:\d{2}:\d{2}/, ''));
+    const d = dirs(parseMpesaLines(noTime));
+    expect(d['NETFLIX.COM SUBSCRIPTION']).toBe('out');
+    expect(d['JOHN 0700000003']).toBe('in');
+  });
+});

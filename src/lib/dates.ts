@@ -26,9 +26,20 @@ export function addCycle(iso: string, cycle: Cycle, times = 1): string {
 }
 
 // A stored renewal date in the past rolls forward to the next one on or after `from`.
+// The number of whole cycles is worked out arithmetically, so a renewal from years ago costs the
+// same as last month's; stepping is always from the original date so month-end clamping holds.
 export function nextOnOrAfter(iso: string, cycle: Cycle, from = today()): string {
-  let n = iso;
-  for (let i = 0; n < from && i < 600; i++) n = addCycle(iso, cycle, i + 1);
+  if (iso >= from) return iso;
+  let times: number;
+  if (cycle === 'weekly') times = Math.floor(daysBetween(iso, from) / 7);
+  else {
+    const [y1, m1] = iso.split('-').map(Number);
+    const [y2, m2] = from.split('-').map(Number);
+    const months = cycle === 'monthly' ? 1 : cycle === 'quarterly' ? 3 : 12;
+    times = Math.floor(((y2 - y1) * 12 + (m2 - m1)) / months);
+  }
+  let n = addCycle(iso, cycle, Math.max(0, times));
+  while (n < from) n = addCycle(iso, cycle, ++times); // at most one or two steps
   return n;
 }
 

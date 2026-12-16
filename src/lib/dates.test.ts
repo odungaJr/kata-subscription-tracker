@@ -17,3 +17,21 @@ describe('dates', () => {
     expect(Math.round(monthlyEquivalent(10000, 'weekly'))).toBe(43333);
   });
 });
+
+describe('nextOnOrAfter far in the past (code review, Low)', () => {
+  it('reaches today for a weekly subscription started in 2010', () => {
+    const n = nextOnOrAfter('2010-01-04', 'weekly', '2026-12-16');
+    expect(n >= '2026-12-16' && n <= '2026-12-22').toBe(true);
+    expect(n).toBe('2026-12-21'); // 4 Jan 2010 was a Monday, so is 21 Dec 2026
+  });
+  it('keeps month-end clamping over many years', () => {
+    expect(nextOnOrAfter('2001-01-31', 'monthly', '2026-02-10')).toBe('2026-02-28');
+    expect(nextOnOrAfter('2001-01-31', 'monthly', '2026-03-01')).toBe('2026-03-31');
+    expect(nextOnOrAfter('2005-11-30', 'quarterly', '2026-12-01')).toBe('2027-02-28');
+  });
+  it('is fast', () => {
+    const t0 = performance.now();
+    for (let i = 0; i < 2000; i++) nextOnOrAfter('1990-01-01', 'weekly', '2026-12-16');
+    expect(performance.now() - t0).toBeLessThan(500);
+  });
+});
