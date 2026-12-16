@@ -8,6 +8,27 @@ It can read an M-Pesa statement or a receipt email to find payments that repeat,
 service it shows how to cancel. It was built for Tanzania first, so amounts are in shillings and
 the interface comes in English and Swahili.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/01-receipt.png" width="230" alt="Subscriptions printed as a receipt with the monthly total"></td>
+    <td><img src="docs/screenshots/02-statement-import.png" width="230" alt="M-Pesa statement import finding repeating payments"></td>
+    <td><img src="docs/screenshots/03-receipt-email-import.png" width="230" alt="Reading a pasted receipt email"></td>
+    <td><img src="docs/screenshots/07-how-to-cancel.png" width="230" alt="How to cancel a subscription"></td>
+  </tr>
+  <tr>
+    <td align="center">Your receipt</td>
+    <td align="center">Statement import</td>
+    <td align="center">Receipt email import</td>
+    <td align="center">How to cancel</td>
+  </tr>
+</table>
+
+<img src="docs/screenshots/09-desktop.png" alt="Kata on a desktop browser: receipt and monthly totals">
+
+All screenshots use the app's built-in sample statement and made-up entries, not real data.
+
 ## Local-first by design
 
 Kata has no server and no account. Everything you type or import is stored in your browser's
